@@ -1,28 +1,43 @@
-use std::{env::args, fs::read_to_string, process};
+use std::{
+    env,
+    fs::{self, read_to_string},
+    io::{self, Read, stdin},
+    process,
+};
 
 fn main() {
-    let args: Vec<String> = args().skip(1).collect();
+    let args: Vec<String> = env::args().skip(1).collect();
 
-    if args.is_empty() {
-        println!("Usage: cargo run <file-name>");
-        process::exit(1);
-    }
-
-    let file_name = &args[0];
-
-    let contents = match read_to_string(file_name) {
-        Ok(content) => content,
-        Err(err) => {
-            println!("Error reading file: {}", err);
-            process::exit(1);
-        }
+    let sources = if args.is_empty() {
+        vec!["-".to_string()]
+    } else {
+        args
     };
 
-    let words = count_words(&contents);
+    for source in sources {
+        let contents = match read_inputs(&source) {
+            Ok(content) => content,
+            Err(err) => {
+                eprintln!("Error reading file {source}: {err}");
+                process::exit(1)
+            }
+        };
 
-    println!("Words: {}", words);
+        println!("{contents}");
+    }
 }
 
-fn count_words(content: &String) -> usize {
-    content.split_whitespace().count()
+fn read_inputs(source: &str) -> io::Result<String> {
+    if source == "-" {
+        println!("Enter text, then press Ctrl+D (macOS/Linux) after.`");
+
+        let mut content = String::new();
+
+        stdin()
+            .read_to_string(&mut content)
+            .expect("Error reading stdin.");
+        Ok(content)
+    } else {
+        fs::read_to_string(source)
+    }
 }
